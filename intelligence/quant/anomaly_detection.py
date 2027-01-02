@@ -130,6 +130,47 @@ class AnomalyDetector:
         }
 
     @staticmethod
+    def _baseline_z_score(
+        baseline: List[float],
+        latest: float,
+        threshold: float = 2.0
+    ) -> Dict[str, Any]:
+
+        if threshold <= 0:
+            raise ValueError("Threshold must be positive")
+
+        if len(baseline) < 2:
+            return {
+                "value": latest,
+                "z_score": None,
+                "is_anomaly": False
+            }
+
+        mean = sum(baseline) / len(baseline)
+
+        variance = sum(
+            (v - mean) ** 2
+            for v in baseline
+        ) / (len(baseline) - 1)
+
+        std_dev = math.sqrt(variance)
+
+        if std_dev == 0:
+            return {
+                "value": latest,
+                "z_score": None,
+                "is_anomaly": False
+            }
+
+        score = (latest - mean) / std_dev
+
+        return {
+            "value": latest,
+            "z_score": score,
+            "is_anomaly": abs(score) >= threshold
+        }
+
+    @staticmethod
     def detect_price_anomaly(
         prices: List[float],
         window: int = 20,
@@ -169,13 +210,14 @@ class AnomalyDetector:
 
             returns.append(change)
 
-        # Compare the latest return against previous returns.
+        # Compare the latest return against baseline returns only.
         baseline = returns[-(window + 1):-1]
 
         latest_return = returns[-1]
 
-        result = AnomalyDetector.z_score(
-            baseline + [latest_return],
+        result = AnomalyDetector._baseline_z_score(
+            baseline,
+            latest_return,
             threshold
         )
 
@@ -220,8 +262,9 @@ class AnomalyDetector:
 
         latest_volume = volumes[-1]
 
-        result = AnomalyDetector.z_score(
-            baseline + [latest_volume],
+        result = AnomalyDetector._baseline_z_score(
+            baseline,
+            latest_volume,
             threshold
         )
 
