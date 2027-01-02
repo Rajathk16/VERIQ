@@ -28,10 +28,39 @@ class QuantAnalyzer:
             )
 
     @staticmethod
+    def _calculate_ema(
+        values: List[float],
+        period: int
+    ) -> Optional[float]:
+
+        if period <= 0:
+            raise ValueError("Period must be positive")
+
+        if len(values) < period:
+            return None
+
+        multiplier = 2 / (period + 1)
+
+        ema_value = sum(
+            values[:period]
+        ) / period
+
+        for value in values[period:]:
+
+            ema_value = (
+                value * multiplier
+                + ema_value * (1 - multiplier)
+            )
+
+        return ema_value
+
+    @staticmethod
     def sma(
         prices: List[float],
         period: int = 14
     ) -> Optional[float]:
+
+        QuantAnalyzer._validate_prices(prices)
 
         if period <= 0:
             raise ValueError("Period must be positive")
@@ -49,26 +78,12 @@ class QuantAnalyzer:
         period: int = 14
     ) -> Optional[float]:
 
-        if period <= 0:
-            raise ValueError("Period must be positive")
+        QuantAnalyzer._validate_prices(prices)
 
-        if len(prices) < period:
-            return None
-
-        multiplier = 2 / (period + 1)
-
-        ema_value = sum(
-            prices[:period]
-        ) / period
-
-        for price in prices[period:]:
-
-            ema_value = (
-                price * multiplier
-                + ema_value * (1 - multiplier)
-            )
-
-        return ema_value
+        return QuantAnalyzer._calculate_ema(
+            prices,
+            period
+        )
 
     @staticmethod
     def calculate_returns(
@@ -234,7 +249,7 @@ class QuantAnalyzer:
                 fast_ema - slow_ema
             )
 
-        signal = QuantAnalyzer.ema(
+        signal = QuantAnalyzer._calculate_ema(
             macd_values,
             signal_period
         )
