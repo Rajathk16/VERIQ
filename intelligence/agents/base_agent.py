@@ -23,26 +23,49 @@ class BaseAgent:
 
         self.agent_name = agent_name
 
-        api_key = os.getenv("OPENAI_API_KEY")
+        groq_api_key = os.getenv("GROQ_API_KEY")
+        openai_api_key = os.getenv("OPENAI_API_KEY")
 
-        if not api_key:
+        def _is_valid_key(key: str | None) -> bool:
+            return bool(key and key.strip() and not key.strip().startswith("your_"))
+
+        if _is_valid_key(groq_api_key):
+            api_key = groq_api_key
+            base_url = (
+                os.getenv("OPENAI_BASE_URL")
+                or "https://api.groq.com/openai/v1"
+            )
+            env_model = os.getenv("VERIQ_MODEL")
+            # Avoid sending the OpenAI default model name to Groq.
+            model = (
+                env_model
+                if env_model and env_model != "gpt-4.1-mini"
+                else "openai/gpt-oss-120b"
+            )
+        elif _is_valid_key(openai_api_key):
+            api_key = openai_api_key
+            base_url = os.getenv("OPENAI_BASE_URL") or None
+            model = os.getenv("VERIQ_MODEL", "gpt-4.1-mini")
+        else:
             raise RuntimeError(
-                "OPENAI_API_KEY is missing from .env"
+                "GROQ_API_KEY or OPENAI_API_KEY is missing from .env"
             )
 
-        self.model = ChatOpenAI(
-            model=os.getenv(
-                "VERIQ_MODEL",
-                "gpt-4.1-mini"
-            ),
-            temperature=0.1,
-            api_key=api_key,
-            model_kwargs={
+        kwargs = {
+            "model": model,
+            "temperature": 0.1,
+            "api_key": api_key,
+            "model_kwargs": {
                 "response_format": {
                     "type": "json_object"
                 }
             }
-        )
+        }
+
+        if base_url:
+            kwargs["base_url"] = base_url
+
+        self.model = ChatOpenAI(**kwargs)
 
     def analyze(
         self,

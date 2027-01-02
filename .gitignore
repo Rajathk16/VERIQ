@@ -1,3 +1,39 @@
+# Environment variables & secrets
 .env
+.env.*
+!.env.example
+
+# Python
 __pycache__/
-*.pyc
+*.py[cod]
+*$py.class
+*.so
+.venv/
+venv/
+env/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Generated intelligence reports
+veriq_report.json
+
+# Node / Frontend
+node_modules/
+dist/
+build/
+.next/
+
+# Smart contracts (Hardhat / Foundry)
+artifacts/
+cache/
+typechain-types/
+
+# Logs
+*.log
+
+# IDE & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
